@@ -16,6 +16,7 @@
     "jszip": "^3.10.2",
     "lucide-react": "latest",
     "next": "latest",
+    "qrcode": "^1.5.4",
     "react": "latest",
     "react-dom": "latest",
     "tailwind-merge": "latest",
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@types/node": "latest",
+    "@types/qrcode": "^1.5.5",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "autoprefixer": "10.4.20",

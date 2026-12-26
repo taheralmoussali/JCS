@@ -74,6 +74,12 @@ export default async function FamiliesPage({ searchParams }: FamiliesPageProps) 
         </div>
 
         <div className="flex gap-2">
+          <Link
+            href={`/cards${exportParams.size ? `?${exportParams}` : ""}`}
+            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
+          >
+            طباعة المجموعة كاملة
+          </Link>
           <a
             href={exportHref}
             className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"

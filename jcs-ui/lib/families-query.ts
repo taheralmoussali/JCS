@@ -16,7 +16,10 @@ export const fallbackFamilyCategories = [
   { id: 6, name: "شهداء" },
 ];
 
-export async function createFamiliesQuery(filters: FamilyFilters) {
+export async function createFamiliesQuery(
+  filters: FamilyFilters,
+  { exactCount = true }: { exactCount?: boolean } = {},
+) {
   const supabase = await supabaseServer();
   const query = filters.q?.trim() || "";
   const minScore = Number(filters.minScore);
@@ -47,8 +50,9 @@ export async function createFamiliesQuery(filters: FamilyFilters) {
       study_date,
       assessment_score,
       family_category
-    `, { count: "exact" })
+    `, exactCount ? { count: "exact" } : {})
     .order("file_number", { ascending: true });
+  familiesQuery = familiesQuery.order("id", { ascending: true });
 
   if (query) {
     const fileNumber = Number(query);
