@@ -385,13 +385,6 @@ export default function EditFamilyPage() {
         جاري تحميل بيانات العائلة...
       </div>
     );
-  const memberFields = [
-    ["birth_date", "تاريخ الميلاد", "date"],
-    ["occupation", "المهنة", "text"],
-    ["monthly_income", "الدخل الشهري", "number"],
-    ["health_status", "الحالة الصحية", "text"],
-    ["notes", "ملاحظات", "text"],
-  ] as const;
   const housingFields = [
     ["ownership_id", "رقم نوع الملكية", "number"],
     ["housing_type", "نوع السكن", "text"],
@@ -403,7 +396,7 @@ export default function EditFamilyPage() {
   ] as const;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-[1800px] space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">
@@ -510,130 +503,232 @@ export default function EditFamilyPage() {
               </button>
             </div>
           </CardHeader>
-          <CardContent className="space-y-5">
-            {members.map((member, index) => (
-              <div
-                key={member.id ?? `new-${index}`}
-                className="rounded-lg border p-4"
-              >
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="font-medium">فرد {index + 1}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setMembers((current) =>
-                        current.filter((_, i) => i !== index),
-                      )
-                    }
-                    className="text-sm text-red-600"
-                  >
-                    حذف
-                  </button>
-                </div>
-                <div className="grid gap-4 md:grid-cols-3">
-                  <label className="space-y-2 text-sm">
-                    <span>الاسم الكامل</span>
-                    <input
-                      required
-                      type="text"
-                      value={member.name}
-                      onChange={(event) =>
-                        setMembers((current) =>
-                          current.map((item, i) =>
-                            i === index
-                              ? { ...item, name: event.target.value }
-                              : item,
-                          ),
-                        )
-                      }
-                      className={inputClass}
-                    />
-                  </label>
-                  {[
-                    ["father_name", "اسم الأب"],
-                    ["mother_name", "اسم الأم"],
-                  ].map(([field, label]) => (
-                    <label key={field} className="space-y-2 text-sm">
-                      <span>{label}</span>
-                      <input
-                        type="text"
-                        value={member[field as keyof Member] as string}
-                        onChange={(event) =>
-                          setMembers((current) =>
-                            current.map((item, i) =>
-                              i === index
-                                ? { ...item, [field]: event.target.value }
-                                : item,
-                            ),
-                          )
-                        }
-                        className={inputClass}
-                      />
-                    </label>
+          <CardContent>
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[1500px] table-fixed text-sm">
+                <thead>
+                  <tr className="border-b bg-muted/40">
+                    <th className="w-40 px-2 py-3 text-right font-medium">الاسم</th>
+                    <th className="w-36 px-2 py-3 text-right font-medium">المواليد</th>
+                    <th className="w-36 px-2 py-3 text-right font-medium">الأب</th>
+                    <th className="w-36 px-2 py-3 text-right font-medium">الأم</th>
+                    <th className="w-36 px-2 py-3 text-right font-medium">صلة القرابة</th>
+                    <th className="w-36 px-2 py-3 text-right font-medium">الحالة الاجتماعية</th>
+                    <th className="w-36 px-2 py-3 text-right font-medium">العمل</th>
+                    <th className="w-32 px-2 py-3 text-right font-medium">الراتب</th>
+                    <th className="w-36 px-2 py-3 text-right font-medium">المستوى العلمي</th>
+                    <th className="w-36 px-2 py-3 text-right font-medium">المستوى الصحي</th>
+                    <th className="w-16 px-2 py-3 text-center font-medium">حذف</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {members.map((member, index) => (
+                    <tr
+                      key={member.id ?? `new-${index}`}
+                      className="border-b last:border-0"
+                    >
+                      <td className="p-2">
+                        <input
+                          required
+                          type="text"
+                          value={member.name}
+                          onChange={(event) =>
+                            setMembers((current) =>
+                              current.map((item, i) =>
+                                i === index
+                                  ? { ...item, name: event.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          className="w-full rounded-md border px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="date"
+                          value={member.birth_date}
+                          onChange={(event) =>
+                            setMembers((current) =>
+                              current.map((item, i) =>
+                                i === index
+                                  ? { ...item, birth_date: event.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          className="w-full rounded-md border px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                      </td>
+                      {(["father_name", "mother_name"] as const).map((field) => (
+                        <td key={field} className="p-2">
+                          <input
+                            type="text"
+                            value={member[field]}
+                            onChange={(event) =>
+                              setMembers((current) =>
+                                current.map((item, i) =>
+                                  i === index
+                                    ? { ...item, [field]: event.target.value }
+                                    : item,
+                                ),
+                              )
+                            }
+                            className="w-full rounded-md border px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                          />
+                        </td>
+                      ))}
+                      <td className="p-2">
+                        <select
+                          value={member.relationship}
+                          onChange={(event) =>
+                            setMembers((current) =>
+                              current.map((item, i) =>
+                                i === index
+                                  ? { ...item, relationship: event.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          className="w-full rounded-md border px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="">اختر</option>
+                          {options.relationships.map((option) => (
+                            <option key={option.id} value={option.id}>
+                              {option.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="p-2">
+                        <select
+                          value={member.marital_status_id}
+                          onChange={(event) =>
+                            setMembers((current) =>
+                              current.map((item, i) =>
+                                i === index
+                                  ? {
+                                      ...item,
+                                      marital_status_id: event.target.value,
+                                    }
+                                  : item,
+                              ),
+                            )
+                          }
+                          className="w-full rounded-md border px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="">اختر</option>
+                          {options.maritalStatuses.map((option) => (
+                            <option key={option.id} value={option.id}>
+                              {option.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="text"
+                          value={member.occupation}
+                          onChange={(event) =>
+                            setMembers((current) =>
+                              current.map((item, i) =>
+                                i === index
+                                  ? { ...item, occupation: event.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          className="w-full rounded-md border px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="number"
+                          value={member.monthly_income}
+                          onChange={(event) =>
+                            setMembers((current) =>
+                              current.map((item, i) =>
+                                i === index
+                                  ? {
+                                      ...item,
+                                      monthly_income: event.target.value,
+                                    }
+                                  : item,
+                              ),
+                            )
+                          }
+                          className="w-full rounded-md border px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <select
+                          value={member.education_id}
+                          onChange={(event) =>
+                            setMembers((current) =>
+                              current.map((item, i) =>
+                                i === index
+                                  ? { ...item, education_id: event.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          className="w-full rounded-md border px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="">اختر</option>
+                          {options.educationLevels.map((option) => (
+                            <option key={option.id} value={option.id}>
+                              {option.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="text"
+                          value={member.health_status}
+                          onChange={(event) =>
+                            setMembers((current) =>
+                              current.map((item, i) =>
+                                i === index
+                                  ? {
+                                      ...item,
+                                      health_status: event.target.value,
+                                    }
+                                  : item,
+                              ),
+                            )
+                          }
+                          className="w-full rounded-md border px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                      </td>
+                      <td className="p-2 text-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMembers((current) =>
+                              current.filter((_, i) => i !== index),
+                            )
+                          }
+                          className="text-sm text-red-600 hover:text-red-700"
+                        >
+                          حذف
+                        </button>
+                      </td>
+                    </tr>
                   ))}
-                  {[
-                    ["relationship", "صلة القرابة", options.relationships],
-                    ["gender_id", "الجنس", options.genders],
-                    [
-                      "marital_status_id",
-                      "الحالة الاجتماعية",
-                      options.maritalStatuses,
-                    ],
-                    [
-                      "education_id",
-                      "المستوى التعليمي",
-                      options.educationLevels,
-                    ],
-                  ].map(([field, label, values]) => (
-                    <label key={field as string} className="space-y-2 text-sm">
-                      <span>{label as string}</span>
-                      <select
-                        value={member[field as keyof Member] as string}
-                        onChange={(event) =>
-                          setMembers((current) =>
-                            current.map((item, i) =>
-                              i === index
-                                ? {
-                                    ...item,
-                                    [field as string]: event.target.value,
-                                  }
-                                : item,
-                            ),
-                          )
-                        }
-                        className={inputClass}
+                  {!members.length && (
+                    <tr>
+                      <td
+                        colSpan={11}
+                        className="px-4 py-8 text-center text-muted-foreground"
                       >
-                        <option value="">اختر</option>
-                        {(values as Option[]).map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {option.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-                  {memberFields.map(([field, label, type]) => (
-                    <label key={field} className="space-y-2 text-sm">
-                      <span>{label}</span>
-                      <input
-                        type={type}
-                        value={member[field]}
-                        onChange={(event) =>
-                          setMembers((current) =>
-                            current.map((item, i) =>
-                              i === index
-                                ? { ...item, [field]: event.target.value }
-                                : item,
-                            ),
-                          )
-                        }
-                        className={inputClass}
-                      />
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ))}
+                        لا يوجد أفراد مسجلون. اضغط «إضافة فرد» لإضافة صف جديد.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </CardContent>
         </Card>
         <Card>
