@@ -5,6 +5,21 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  assetsFromRows,
+  hasHousingData,
+  housingValues,
+  syncFamilyAssets,
+} from "@/lib/housing-persistence";
+import {
+  HousingSection,
+  InventorySection,
+} from "@/components/families/housing-section";
+import {
+  createEmptyHousing,
+  normalizeHousingType,
+  type HousingForm,
+} from "@/lib/housing-schema";
 
 type Member = {
   id?: number;
@@ -58,16 +73,6 @@ const defaultOptions = {
     { id: 6, name: "شهداء" }
   ],
 };
-type Housing = {
-  id?: number;
-  ownership_id: string;
-  housing_type: string;
-  room_count: string;
-  bathroom_count: string;
-  condition: string;
-  monthly_rent: string;
-  notes: string;
-};
 const emptyMember = (): Member => ({
   name: "",
   relationship: "",
@@ -82,16 +87,6 @@ const emptyMember = (): Member => ({
   father_name: "",
   mother_name: "",
 });
-const emptyHousing: Housing = {
-  ownership_id: "",
-  housing_type: "",
-  room_count: "",
-  bathroom_count: "",
-  condition: "",
-  monthly_rent: "",
-  notes: "",
-};
-
 export default function EditFamilyPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
@@ -128,7 +123,7 @@ export default function EditFamilyPage() {
   });
   const [members, setMembers] = useState<Member[]>([]);
   const [originalMemberIds, setOriginalMemberIds] = useState<number[]>([]);
-  const [housing, setHousing] = useState<Housing>(emptyHousing);
+  const [housing, setHousing] = useState<HousingForm>(createEmptyHousing);
   const inputClass =
     "w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20";
 
@@ -158,6 +153,7 @@ export default function EditFamilyPage() {
         { data: family, error: familyError },
         { data: familyMembers, error: membersError },
         { data: familyHousing, error: housingError },
+        { data: familyAssets, error: assetsError },
       ] = await Promise.all([
         supabase
           .from("families")
@@ -175,13 +171,19 @@ export default function EditFamilyPage() {
           .order("id"),
         supabase
           .from("housing")
-          .select(
-            "id, ownership_id, housing_type, room_count, bathroom_count, condition, monthly_rent, notes",
-          )
+          .select("id, housing_status")
           .eq("family_id", id)
           .maybeSingle(),
+        supabase
+          .from("house_assets")
+          .select("is_present, asset_types!inner(name)")
+          .eq("family_id", id),
       ]);
-      const loadError = familyError || membersError || housingError;
+      const loadError =
+        familyError ||
+        membersError ||
+        housingError ||
+        assetsError;
       if (loadError) setError(loadError.message);
       if (family)
         setForm({
@@ -221,17 +223,18 @@ export default function EditFamilyPage() {
         })),
       );
       setOriginalMemberIds((familyMembers ?? []).map((member) => member.id));
-      if (familyHousing)
+      if (familyHousing) {
         setHousing({
           id: familyHousing.id,
-          ownership_id: String(familyHousing.ownership_id ?? ""),
-          housing_type: familyHousing.housing_type ?? "",
-          room_count: String(familyHousing.room_count ?? ""),
-          bathroom_count: String(familyHousing.bathroom_count ?? ""),
-          condition: familyHousing.condition ?? "",
-          monthly_rent: String(familyHousing.monthly_rent ?? ""),
-          notes: familyHousing.notes ?? "",
+          housing_status: normalizeHousingType(familyHousing.housing_status),
+          assets: assetsFromRows(familyAssets ?? []),
         });
+      } else if (familyAssets?.length) {
+        setHousing((current) => ({
+          ...current,
+          assets: assetsFromRows(familyAssets),
+        }));
+      }
       setLoading(false);
     }
     loadData();
@@ -340,37 +343,35 @@ export default function EditFamilyPage() {
       }
     }
 
-    const hasHousing = [
-      housing.ownership_id,
-      housing.housing_type,
-      housing.room_count,
-      housing.bathroom_count,
-      housing.condition,
-      housing.monthly_rent,
-      housing.notes,
-    ].some(Boolean);
-    if (hasHousing) {
-      const values = {
-        family_id: Number(id),
-        ownership_id: housing.ownership_id
-          ? Number(housing.ownership_id)
-          : null,
-        housing_type: housing.housing_type || null,
-        room_count: housing.room_count ? Number(housing.room_count) : null,
-        bathroom_count: housing.bathroom_count
-          ? Number(housing.bathroom_count)
-          : null,
-        condition: housing.condition || null,
-        monthly_rent: housing.monthly_rent
-          ? Number(housing.monthly_rent)
-          : null,
-        notes: housing.notes || null,
-      };
-      const result = housing.id
-        ? await supabase.from("housing").update(values).eq("id", housing.id)
-        : await supabase.from("housing").insert(values);
-      if (result.error) {
-        setError(result.error.message);
+    if (housing.id || hasHousingData(housing)) {
+      const values = housingValues(Number(id), housing);
+      if (housing.id) {
+        const { error: housingError } = await supabase
+          .from("housing")
+          .update(values)
+          .eq("id", housing.id);
+        if (housingError) {
+          setError(housingError.message);
+          setSaving(false);
+          return;
+        }
+      } else {
+        const { error: housingError } = await supabase
+          .from("housing")
+          .insert(values);
+        if (housingError) {
+          setError(housingError.message);
+          setSaving(false);
+          return;
+        }
+      }
+      const assetsError = await syncFamilyAssets(
+        supabase,
+        Number(id),
+        housing,
+      );
+      if (assetsError) {
+        setError(`تعذر حفظ جرد الموجودات: ${assetsError.message}`);
         setSaving(false);
         return;
       }
@@ -385,16 +386,6 @@ export default function EditFamilyPage() {
         جاري تحميل بيانات العائلة...
       </div>
     );
-  const housingFields = [
-    ["ownership_id", "رقم نوع الملكية", "number"],
-    ["housing_type", "نوع السكن", "text"],
-    ["room_count", "عدد الغرف", "number"],
-    ["bathroom_count", "عدد الحمامات", "number"],
-    ["condition", "حالة السكن", "text"],
-    ["monthly_rent", "الإيجار الشهري", "number"],
-    ["notes", "ملاحظات السكن", "text"],
-  ] as const;
-
   return (
     <div className="mx-auto max-w-[1800px] space-y-6">
       <div className="flex items-start justify-between gap-4">
@@ -731,31 +722,12 @@ export default function EditFamilyPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>3. معلومات السكن</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-5 md:grid-cols-3">
-              {housingFields.map(([field, label, type]) => (
-                <label key={field} className="space-y-2 text-sm">
-                  <span>{label}</span>
-                  <input
-                    type={type}
-                    value={housing[field]}
-                    onChange={(event) =>
-                      setHousing((current) => ({
-                        ...current,
-                        [field]: event.target.value,
-                      }))
-                    }
-                    className={inputClass}
-                  />
-                </label>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <HousingSection
+          housing={housing}
+          setHousing={setHousing}
+          inputClass={inputClass}
+        />
+        <InventorySection housing={housing} setHousing={setHousing} />
         {error && (
           <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
             {error}

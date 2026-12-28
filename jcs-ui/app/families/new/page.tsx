@@ -4,6 +4,16 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  hasHousingData,
+  housingValues,
+  syncFamilyAssets,
+} from "@/lib/housing-persistence";
+import {
+  HousingSection,
+  InventorySection,
+} from "@/components/families/housing-section";
+import { createEmptyHousing } from "@/lib/housing-schema";
 
 type Member = {
   name: string;
@@ -104,15 +114,7 @@ export default function NewFamily() {
     assessment_score: "",
   });
   const [members, setMembers] = useState<Member[]>([newMember()]);
-  const [housing, setHousing] = useState({
-    ownership_id: "",
-    housing_type: "",
-    room_count: "",
-    bathroom_count: "",
-    condition: "",
-    monthly_rent: "",
-    notes: "",
-  });
+  const [housing, setHousing] = useState(createEmptyHousing);
   const inputClass =
     "w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20";
 
@@ -201,27 +203,24 @@ export default function NewFamily() {
         return;
       }
     }
-    if (Object.values(housing).some(Boolean)) {
-      const { error: housingError } = await supabase
+    if (hasHousingData(housing)) {
+      const { data: savedHousing, error: housingError } = await supabase
         .from("housing")
-        .insert({
-          family_id: family.id,
-          ownership_id: housing.ownership_id
-            ? Number(housing.ownership_id)
-            : null,
-          housing_type: housing.housing_type || null,
-          room_count: housing.room_count ? Number(housing.room_count) : null,
-          bathroom_count: housing.bathroom_count
-            ? Number(housing.bathroom_count)
-            : null,
-          condition: housing.condition || null,
-          monthly_rent: housing.monthly_rent
-            ? Number(housing.monthly_rent)
-            : null,
-          notes: housing.notes || null,
-        });
-      if (housingError) {
-        setError(housingError.message);
+        .insert(housingValues(family.id, housing))
+        .select("id")
+        .single();
+      if (housingError || !savedHousing) {
+        setError(housingError?.message || "تعذر حفظ معلومات السكن");
+        setSaving(false);
+        return;
+      }
+      const assetsError = await syncFamilyAssets(
+        supabase,
+        family.id,
+        housing,
+      );
+      if (assetsError) {
+        setError(`تعذر حفظ جرد الموجودات: ${assetsError.message}`);
         setSaving(false);
         return;
       }
@@ -461,39 +460,12 @@ export default function NewFamily() {
             ))}
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>3. معلومات السكن</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-5 md:grid-cols-3">
-              {[
-                ["ownership_id", "رقم نوع الملكية", "number"],
-                ["housing_type", "نوع السكن", "text"],
-                ["room_count", "عدد الغرف", "number"],
-                ["bathroom_count", "عدد الحمامات", "number"],
-                ["condition", "حالة السكن", "text"],
-                ["monthly_rent", "الإيجار الشهري", "number"],
-                ["notes", "ملاحظات السكن", "text"],
-              ].map(([field, label, type]) => (
-                <label key={field} className="space-y-2 text-sm">
-                  <span>{label}</span>
-                  <input
-                    type={type}
-                    value={housing[field as keyof typeof housing]}
-                    onChange={(event) =>
-                      setHousing((current) => ({
-                        ...current,
-                        [field]: event.target.value,
-                      }))
-                    }
-                    className={inputClass}
-                  />
-                </label>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <HousingSection
+          housing={housing}
+          setHousing={setHousing}
+          inputClass={inputClass}
+        />
+        <InventorySection housing={housing} setHousing={setHousing} />
         {error && (
           <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
             {error}

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jcs.example/schemas/housing-inventory.schema.json",
+  "title": "Family housing status and household asset inventory",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "familyId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "housing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "housingStatus": {
+          "type": ["string", "null"],
+          "enum": ["owned", "hosted", "rented", null]
+        }
+      },
+      "required": ["housingStatus"]
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "heating": { "type": ["boolean", "null"] },
+        "carpets": { "type": ["boolean", "null"] },
+        "blankets": { "type": ["boolean", "null"] },
+        "clothes": { "type": ["boolean", "null"] },
+        "wardrobe": { "type": ["boolean", "null"] },
+        "chairs": { "type": ["boolean", "null"] },
+        "sofas": { "type": ["boolean", "null"] },
+        "library": { "type": ["boolean", "null"] },
+        "computer": { "type": ["boolean", "null"] },
+        "router": { "type": ["boolean", "null"] },
+        "battery_wildats": { "type": ["boolean", "null"] },
+        "electric_power": { "type": ["boolean", "null"] },
+        "water_power": { "type": ["boolean", "null"] },
+        "water_heater": { "type": ["boolean", "null"] },
+        "cooker": { "type": ["boolean", "null"] },
+        "sink": { "type": ["boolean", "null"] },
+        "gas_oven": { "type": ["boolean", "null"] },
+        "washing_machine": { "type": ["boolean", "null"] },
+        "refrigerator": { "type": ["boolean", "null"] },
+        "freezer": { "type": ["boolean", "null"] },
+        "kitchen_cabinets": { "type": ["boolean", "null"] },
+        "television": { "type": ["boolean", "null"] },
+        "fan": { "type": ["boolean", "null"] },
+        "argileh": { "type": ["boolean", "null"] },
+        "cosmetics": { "type": ["boolean", "null"] },
+        "submersible_pump": { "type": ["boolean", "null"] },
+        "transportation": { "type": ["boolean", "null"] },
+        "water_tank": { "type": ["boolean", "null"] }
+      },
+      "required": [
+        "heating",
+        "carpets",
+        "blankets",
+        "clothes",
+        "wardrobe",
+        "chairs",
+        "sofas",
+        "library",
+        "computer",
+        "router",
+        "battery_wildats",
+        "electric_power",
+        "water_power",
+        "water_heater",
+        "cooker",
+        "sink",
+        "gas_oven",
+        "washing_machine",
+        "refrigerator",
+        "freezer",
+        "kitchen_cabinets",
+        "television",
+        "fan",
+        "argileh",
+        "cosmetics",
+        "submersible_pump",
+        "transportation",
+        "water_tank"
+      ]
+    }
+  },
+  "required": ["familyId", "housing", "assets"]
+}
