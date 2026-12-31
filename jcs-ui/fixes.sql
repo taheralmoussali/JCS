@@ -42,3 +42,25 @@ BEGIN
 		);
 	END LOOP;
 END $$;
+
+-- 6) Allow every authenticated normal user to read lookup tables.
+-- This keeps lookup values (including newly added marital statuses) visible
+-- to normal users while leaving inserts/updates/deletes admin-only.
+DO $$
+DECLARE
+	table_name text;
+BEGIN
+	FOREACH table_name IN ARRAY ARRAY[
+		'family_categories',
+		'family_relationships',
+		'genders',
+		'marital_statuses',
+		'education_levels'
+	] LOOP
+		EXECUTE format('DROP POLICY IF EXISTS "Authenticated users can read %1$s" ON public.%1$I', table_name);
+		EXECUTE format(
+			'CREATE POLICY "Authenticated users can read %1$s" ON public.%1$I FOR SELECT TO authenticated USING (true)',
+			table_name
+		);
+	END LOOP;
+END $$;
