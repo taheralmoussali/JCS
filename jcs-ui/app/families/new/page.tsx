@@ -48,6 +48,7 @@ const defaultOptions = {
     { id: 2, name: "متزوج" },
     { id: 3, name: "مطلق" },
     { id: 4, name: "أرمل" },
+    { id: 5, name: "متوفى" },
   ],
   educationLevels: [
     { id: 1, name: "أمي" },

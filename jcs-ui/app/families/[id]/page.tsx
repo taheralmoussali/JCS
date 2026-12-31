@@ -38,7 +38,7 @@ export default async function FamilyPage({ params }: { params: Promise<{ id: str
   const fallback = {
     relationships: [{ id: 1, name: "زوج" }, { id: 2, name: "زوجة" }, { id: 3, name: "ابن" }, { id: 4, name: "ابنة" }, { id: 5, name: "أب" }, { id: 6, name: "أم" }],
     genders: [{ id: 1, name: "ذكر" }, { id: 2, name: "أنثى" }],
-    maritalStatuses: [{ id: 1, name: "أعزب" }, { id: 2, name: "متزوج" }, { id: 3, name: "مطلق" }, { id: 4, name: "أرمل" }],
+    maritalStatuses: [{ id: 1, name: "أعزب" }, { id: 2, name: "متزوج" }, { id: 3, name: "مطلق" }, { id: 4, name: "أرمل" },{ id: 5, name: "متوفى" }],
     educationLevels: [{ id: 1, name: "أمي" }, { id: 2, name: "اعدادي" }, { id: 3, name: "ثانوي" }, { id: 4, name: "معهد" }, { id: 5, name: "جامعي" }, { id: 6, name: "ابتدائي" }],
   };
   const lookup = (items: { id: number; name: string }[] | null, fallbackItems: { id: number; name: string }[], id: number | null) => value((items?.length ? items : fallbackItems).find((item) => item.id === id)?.name);
